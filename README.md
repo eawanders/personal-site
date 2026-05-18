@@ -59,11 +59,12 @@ INP).
 
 Custom events:
 
-| Event          | Where it fires                                            | Properties      |
-| -------------- | --------------------------------------------------------- | --------------- |
-| `pdf_download` | Any `<a href="*.pdf">` click on the site                  | `file`, `href`  |
-| `nav_click`    | Click on a nav-bar item (about / research / projects …)   | `section`       |
-| `section_view` | Each section's first time entering the active scroll band | `section`       |
+| Event           | Where it fires                                            | Properties              |
+| --------------- | --------------------------------------------------------- | ----------------------- |
+| `pdf_download`  | Any `<a href="*.pdf">` click on the site                  | `file`, `href`          |
+| `nav_click`     | Click on a nav-bar item (about / research / projects …)   | `section`               |
+| `section_view`  | Each section's first time entering the active scroll band | `section`               |
+| `contact_click` | Click on the email / X / GitHub / Oxford-profile links    | `destination`, `href`   |
 
 `section_view` is deduped per-session via an in-memory `Set`, so scrolling
 up and back down a section won't double-count.
