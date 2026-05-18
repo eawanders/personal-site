@@ -242,6 +242,41 @@ const contactBgStyle = [
         background: transparent;
         color: #002d1a;
       }
+
+      /*
+       * Skip-to-content link (PER-157, WCAG 2.4.1 Bypass Blocks).
+       * Hidden off-screen by default; appears at top-left of the viewport
+       * when keyboard-focused so a keyboard / screen-reader user can skip
+       * the fixed nav and jump straight to <main>.
+       */
+      .skip-link {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 100;
+        padding: 0.75rem 1rem;
+        background: #f5f2ec;
+        color: #002d1a;
+        font-family: var(--font-body);
+        font-size: 1rem;
+        font-weight: 500;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+        border: 2px solid currentColor;
+        border-radius: 2px;
+        transform: translateY(-200%);
+        transition: transform 180ms ease;
+      }
+      .skip-link:focus-visible {
+        transform: translateY(0);
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .skip-link {
+          transition: none;
+        }
+      }
       .section {
         position: relative;
         min-height: 100vh;
@@ -770,6 +805,7 @@ const contactBgStyle = [
     </script>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <BackgroundLoop
       sectionKey="home"
       videoBase="/bg/research-loop"
@@ -804,10 +840,10 @@ const contactBgStyle = [
       <style>) the same blocks switch to position: static and flow inside
       their section's box, giving a normal continuous scroll.
     -->
-    <main>
-    <section id="home" class="section">
+    <main id="main-content">
+    <section id="home" class="section" aria-labelledby="home-heading">
     <div class="hero fixed-content fixed-content--centre-top" data-section-content="home">
-      <h1>{heroName}</h1>
+      <h1 id="home-heading">{heroName}</h1>
       <p>
         Data Science PhD at the University of Oxford researching the political and societal impacts
         of AI and building the infrastructure for synthetic agents.
@@ -815,13 +851,13 @@ const contactBgStyle = [
     </div>
     </section>
 
-    <section id="about" class="section">
+    <section id="about" class="section" aria-labelledby="about-heading">
     <div
       class="fixed-content fixed-content--right fixed-content--scroll"
       data-section-content="about"
       style="opacity: 0"
     >
-      <h2>About</h2>
+      <h2 id="about-heading">About</h2>
       <p>
         Edward is a DPhil candidate in Social Data Science at the Oxford Internet Institute,
         building synthetic electorates to predict political behaviour.
@@ -920,13 +956,13 @@ const contactBgStyle = [
     </div>
     </section>
 
-    <section id="research" class="section">
+    <section id="research" class="section" aria-labelledby="research-heading">
     <div
       class="fixed-content fixed-content--left fixed-content--scroll"
       data-section-content="research"
       style="opacity: 0"
     >
-      <h2>Research</h2>
+      <h2 id="research-heading">Research</h2>
       <p>
         Research at the intersection of AI and computational social science, investigating the
         political and societal impacts of AI through large-scale experiments and synthetic
@@ -999,14 +1035,14 @@ const contactBgStyle = [
     </div>
     </section>
 
-    <section id="projects" class="section">
+    <section id="projects" class="section" aria-labelledby="projects-heading">
     <div
       class="fixed-content fixed-content--centre-top fixed-content--projects"
       data-section-content="projects"
       style="opacity: 0"
     >
       <div class="projects-layout">
-        <h2 class="projects-title">Projects</h2>
+        <h2 class="projects-title" id="projects-heading">Projects</h2>
         <div class="projects-list">
           <article class="project">
             <h3>Simparlia</h3>
@@ -1029,13 +1065,13 @@ const contactBgStyle = [
     </div>
     </section>
 
-    <section id="contact" class="section">
+    <section id="contact" class="section" aria-labelledby="contact-heading">
     <div
       class="fixed-content fixed-content--centre-bottom"
       data-section-content="contact"
       style="opacity: 0"
     >
-      <h2>Get in touch</h2>
+      <h2 id="contact-heading">Get in touch</h2>
       <p class="contact-email">
         <a
           href="mailto:edward.anders@politics.ox.ac.uk"

@@ -120,6 +120,20 @@ const items = [
     menuLinks.forEach((link) => {
       link.tabIndex = open ? 0 : -1;
     });
+    /*
+     * When closing, blur any focused element that's still inside the
+     * overlay — otherwise focus sits inside an aria-hidden region,
+     * which screen readers and WCAG 4.1.2 / 2.4.3 flag as invalid.
+     * The ESC handler below additionally moves focus back to the
+     * toggle; this just handles the link-tap close path where the
+     * activated link retains focus by default. (PER-157.)
+     */
+    if (!open) {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && menu.contains(active)) {
+        active.blur();
+      }
+    }
   }
 
   toggle?.addEventListener('click', () => {
