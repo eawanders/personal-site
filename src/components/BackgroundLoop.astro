@@ -84,6 +84,11 @@ const narrowPosterBase = mobilePosterBase ?? posterBase;
       {mobilePosterBase && (
         <>
           <source
+            srcset={`${mobilePosterBase}.avif`}
+            type="image/avif"
+            media="(max-width: 768px)"
+          />
+          <source
             srcset={`${mobilePosterBase}.webp`}
             type="image/webp"
             media="(max-width: 768px)"
@@ -95,6 +100,7 @@ const narrowPosterBase = mobilePosterBase ?? posterBase;
           />
         </>
       )}
+      <source srcset={`${posterBase}.avif`} type="image/avif" />
       <source srcset={`${posterBase}.webp`} type="image/webp" />
       <img src={`${posterBase}.jpg`} alt="" />
     </picture>
