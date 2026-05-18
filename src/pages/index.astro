@@ -157,15 +157,24 @@ const projectsBgStyle = [
 // vignette is a wide, short horizontal-band ellipse so cream fades in both
 // at the TOP and at the BOTTOM of the painting, with the bottom band larger
 // (cy biased up). The 10vh inset-top also gives a cream rail above the box.
+// Contact's vignette uses the same `--vignette-core` / `--vignette-edge`
+// structure as the other sections (hero, about, research, projects) — no
+// custom `--vignette-stops` override. Tweak the values below to taste; the
+// default vignette-stops formula composes them into:
+//     `black 0%, black <core>, transparent <edge>`
+// on a radial gradient sized to `--vignette-size` centred at
+// (--vignette-cx, --vignette-cy). A larger gap between core and edge =
+// longer/smoother fade band. Smaller cy (closer to top) anchors the
+// painting toward the top of the frame.
 const contactBgStyle = [
   '--inset-top: 10vh',
   '--inset-left: 0vw',
   '--inset-right: 0vw',
   '--vignette-shape: ellipse',
-  '--vignette-size: 400% 65%',
+  '--vignette-size: 200% 70%',
   '--vignette-cx: 50%',
-  '--vignette-cy: 35%',
-  '--vignette-core: 5%',
+  '--vignette-cy: 45%',
+  '--vignette-core: 10%',
   '--vignette-edge: 50%',
   '--bg-offset-x: 50%',
   '--bg-offset-y: 100%',
@@ -217,10 +226,20 @@ const contactBgStyle = [
           scroll-snap-type: none;
         }
       }
+      /*
+       * Cream background lives on <html>, NOT <body>. iOS Safari paints
+       * <body>'s background AFTER negative-z-index descendants, so a cream
+       * <body> would hide the BackgroundLoop layer (z-index: -1). Putting
+       * the colour on the root canvas keeps the painting visible on iOS
+       * while still rendering identically on desktop.
+       */
+      html {
+        background: #f5f2ec;
+      }
       body {
         margin: 0;
         font-family: var(--font-body);
-        background: #f5f2ec;
+        background: transparent;
         color: #002d1a;
       }
       .section {
@@ -495,7 +514,9 @@ const contactBgStyle = [
        * + the single project card with a small gap between them.
        */
       .fixed-content--projects {
-        max-width: 44rem;
+        /* Wider container so the heading + two project cards fit on
+         * a single row on desktop. */
+        max-width: 100rem;
         text-align: left;
       }
       /*
@@ -512,15 +533,31 @@ const contactBgStyle = [
       .projects-title {
         margin: 0;
       }
+      /*
+       * Project cards flow horizontally on desktop as a third + fourth
+       * (etc.) column next to the "Projects" heading; on mobile they
+       * stack vertically inside the parent grid's single column.
+       */
+      .projects-list {
+        display: flex;
+        flex-direction: row;
+        gap: 2rem;
+      }
       .project {
         display: flex;
         flex-direction: column;
-        max-width: 28rem;
+        /* Slightly wider column (was 28rem) so body copy doesn't orphan
+         * the final "MPs." / "signups." onto a line of their own. */
+        max-width: 32rem;
       }
       @media (max-width: 768px) {
         .projects-layout {
           grid-template-columns: 1fr;
           gap: 2rem;
+        }
+        .projects-list {
+          flex-direction: column;
+          gap: 3rem;
         }
       }
       /*
@@ -574,7 +611,163 @@ const contactBgStyle = [
         line-height: 1.5;
         margin: 0;
       }
+
+      /*
+       * Mobile layout overrides (PER-158).
+       *
+       * Desktop uses position: fixed content blocks that overlay viewport-
+       * sized sections, with a JS cross-fade between sections via opacity.
+       * On mobile the dense long-form content (About, Research) can't
+       * comfortably live inside a fixed viewport-bound scroll area, so we
+       * collapse the architecture: content blocks become static and flow
+       * inside their section, sections hug their content rather than
+       * forcing 100vh, scroll-snap is disabled so the page reads as one
+       * continuous scroll. All four positioning modifiers (--right,
+       * --left, --centre-top, --centre-bottom) neutralise to a single
+       * left-aligned column with matching padding.
+       *
+       * The hero retains min-height: 100vh so the home painting fade-out
+       * (driven by the existing scroll script) has a viewport's worth of
+       * room to complete before the user reaches About.
+       */
+      @media (max-width: 768px) {
+        /* Scroll snap disabled on mobile — the proximity snap was fighting
+         * the user's scroll gesture when they tried to read content sections
+         * just below the hero / above contact. Continuous scroll feels more
+         * natural with content sections sitting between two full-viewport
+         * sections. */
+        html {
+          scroll-snap-type: none;
+        }
+        .section {
+          min-height: 0;
+          padding: 0;
+          scroll-snap-align: none;
+          scroll-snap-stop: normal;
+        }
+        .section#home,
+        .section#contact {
+          /* Full-viewport sections — keep the painting + content centred
+           * inside a 100dvh box. The bg fade for these two layers is
+           * driven by a mobile-specific scroll handler (see <script>
+           * below) that uses the section's own bounding rect rather than
+           * the global progress-unit model the desktop script uses. */
+          min-height: 100dvh;
+        }
+
+        .section#contact {
+          /* Breathing room above the contact section so it reads as a
+           * distinct block rather than spilling out of Projects. */
+          margin-top: 4rem;
+        }
+
+        /* NOTE: the contact bg's mobile vignette/shift overrides live in
+         * BackgroundLoop.astro (not here), because Astro scopes <style>
+         * to the component that owns the element. .bg-loop-layer is
+         * generated by <BackgroundLoop>, so a selector here would
+         * compile with index.astro's scope-id and never match. */
+
+        .fixed-content {
+          position: static;
+          transform: none;
+          max-width: none;
+          width: 100%;
+          padding: 4rem 1.5rem 2rem;
+          margin: 0;
+          pointer-events: auto;
+          /* No initial opacity:0 hide on mobile — the cross-fade script
+           * still runs for desktop progression, but mobile content needs
+           * to always be visible since it's flowing. The script's setting
+           * of opacity is overridden by !important here. */
+          opacity: 1 !important;
+          text-align: left;
+        }
+
+        .fixed-content--right,
+        .fixed-content--left {
+          left: auto;
+          right: auto;
+        }
+
+        .fixed-content--centre-top,
+        .fixed-content--centre-bottom {
+          top: auto;
+          bottom: auto;
+          left: auto;
+          right: auto;
+          text-align: left;
+        }
+
+        /* Remove inner scroll on About + Research — content flows in the
+         * page scroll. */
+        .fixed-content--scroll {
+          padding-top: 4rem;
+          max-height: none;
+          overflow-y: visible;
+        }
+
+        /* Hero composition on mobile: centre the H1 + subtitle horizontally
+         * and vertically inside its full-height section so the painting
+         * underneath has the same vertical breathing room as on desktop. */
+        .section#home .hero {
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-start;
+          align-items: center;
+          min-height: 100dvh;
+          padding: 4rem 5rem 5rem;
+          text-align: center;
+        }
+
+        /* Contact composition on mobile mirrors the hero — centred content
+         * top-aligned inside a 100dvh section, painting fills the lower
+         * portion. */
+        .section#contact > .fixed-content {
+          /* Contact content sits at the BOTTOM of its full-viewport
+           * section, beneath the painting (which the bg-loop-layer
+           * positions in the upper part of the frame). */
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-end;
+          align-items: center;
+          min-height: 100dvh;
+          padding: 2rem 2rem 4rem;
+          text-align: center;
+        }
+
+        /* Projects: drop the two-column grid (already handled by the
+         * existing .projects-layout rule below 768px) and reset the
+         * --projects modifier's centred alignment. */
+        .fixed-content--projects {
+          max-width: none;
+        }
+      }
     </style>
+
+    <!--
+      Eruda mobile devtools — loaded ONLY when the URL has `?debug=1`. Used
+      to diagnose iOS Safari rendering bugs from inside the phone's browser
+      when a USB cable to a Mac isn't available. Remove once PER-158 is
+      done so we don't ship an extra CDN fetch.
+    -->
+    <script type="text/javascript" is:inline>
+      (function () {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          if (params.get('debug') !== '1') return;
+          var s = document.createElement('script');
+          s.src = 'https://cdn.jsdelivr.net/npm/eruda';
+          s.onload = function () {
+            if (window.eruda && typeof window.eruda.init === 'function') {
+              window.eruda.init();
+            }
+          };
+          document.head.appendChild(s);
+        } catch (err) {
+          // Swallow — debug helper, never block the page.
+        }
+      })();
+    </script>
   </head>
   <body>
     <BackgroundLoop
@@ -597,23 +790,32 @@ const contactBgStyle = [
       sectionKey="contact"
       videoBase="/bg/projects-loop"
       posterBase="/bg/projects-poster"
+      mobileVideoBase="/bg/bg-loop"
+      mobilePosterBase="/bg/bg-poster"
       style={contactBgStyle}
     />
     <Nav />
 
     <!--
-      Fixed-position content blocks — sit at vertical-centre of the viewport
-      and cross-fade via opacity tied to scroll progress. The empty sections
-      below provide scroll length and snap targets for the page.
+      Content blocks live INSIDE their matching <section>. On desktop they
+      use position: fixed (so they overlap the viewport and cross-fade by
+      opacity) — the parent <section> there is just a scroll-length /
+      snap-target stretcher. On mobile (handled in the @media block in
+      <style>) the same blocks switch to position: static and flow inside
+      their section's box, giving a normal continuous scroll.
     -->
+    <main>
+    <section id="home" class="section">
     <div class="hero fixed-content fixed-content--centre-top" data-section-content="home">
       <h1>{heroName}</h1>
       <p>
-        Data Science PhD at the University of
-        Oxford researching the political and societal impacts of AI and building the infrastructure for synthetic agents.
+        Data Science PhD at the University of Oxford researching the political and societal impacts
+        of AI and building the infrastructure for synthetic agents.
       </p>
     </div>
+    </section>
 
+    <section id="about" class="section">
     <div
       class="fixed-content fixed-content--right fixed-content--scroll"
       data-section-content="about"
@@ -633,7 +835,8 @@ const contactBgStyle = [
             <p class="date">2026–</p>
             <p class="additional-subtext">Shirley Scholar</p>
             <p>
-              Oxford Internet Institute. Using synthetic agent-based models of the UK electorate to predict political behaviour under different AI-generated treatments.
+              Oxford Internet Institute. Using synthetic agent-based models of the UK electorate to
+              predict political behaviour under different AI-generated treatments.
             </p>
           </details>
         </li>
@@ -643,8 +846,9 @@ const contactBgStyle = [
             <p class="date">2024–2026</p>
             <p class="additional-subtext">Dahrendorf Scholar</p>
             <p>
-              Papers on advanced experimental, quantitative, and computational social science. Thesis investigated whether labelling
-              AI-generated political content mitigates or deepens affective polarisation using survey experiments funded by YouGov.
+              Papers on advanced experimental, quantitative, and computational social science.
+              Thesis investigated whether labelling AI-generated political content mitigates or
+              deepens affective polarisation using survey experiments funded by YouGov.
             </p>
           </details>
         </li>
@@ -653,8 +857,7 @@ const contactBgStyle = [
             <summary>BSc Economics and Politics — University of Bristol</summary>
             <p class="date">2018–2021</p>
             <p>
-              1st-Class Honours. Head of School's Commendation for the dissertation and final
-              year.
+              1st-Class Honours. Head of School's Commendation for the dissertation and final year.
             </p>
           </details>
         </li>
@@ -662,322 +865,404 @@ const contactBgStyle = [
 
       <h3>Experience</h3>
       <ul>
-          <li>
-            <details>
-              <summary>Graduate Researcher — Nuffield College, Oxford</summary>
-              <p class="date">2025–</p>
-              <p>
-                Assisting Professor Rachel Bernhard on her Appearance-Based Politics book project.
-                Built PDF scraping and data-extraction pipelines in Python and built reproducible analysis scripts in R.
-              </p>
-            </details>
-          </li>
-          <li>
-            <details>
-              <summary>Research Analyst — Oxford Levant Advisory</summary>
-              <p class="date">2025–</p>
-              <p>
-                Building data solutions for a geopolitical risk consultancy. Developed a pipeline of live news and social media data on the Middle East building an open-source media map.
-              </p>
-            </details>
-          </li>
-          <li>
-            <details>
-              <summary>Strategy Research Manager — Complyance</summary>
-              <p class="date">2024–2025</p>
-              <p>
-                Employee #10 at a seed-stage AI GRC startup. Backed by Creandum. Established a post-sales department with the CSO and CEO. Led cybersecurity research across the EU AI Act, SOC2, ISO 27001, GDPR, and HIPPA for clients to define how forward-deployed engineering teams can deploy AI compliance agents.
-              </p>
-            </details>
-          </li>
-          <li>
-            <details>
-              <summary>Senior Founder's Associate — Compose</summary>
-              <p class="date">2021–2024</p>
-              <p>
-                Employee #1 at a Creandum-backed seed-stage startup building an all-in-one inbox management tool. Led operations and GTM as well as building the data infrastructure and analytics for user behaviour and growth. Hired and managed the first 5 employees across engineering, product, and growth functions.
-              </p>
-            </details>
-          </li>
-        </ul>
+        <li>
+          <details>
+            <summary>Graduate Researcher — Nuffield College, Oxford</summary>
+            <p class="date">2025–</p>
+            <p>
+              Assisting Professor Rachel Bernhard on her Appearance-Based Politics book project.
+              Built PDF scraping and data-extraction pipelines in Python and built reproducible
+              analysis scripts in R.
+            </p>
+          </details>
+        </li>
+        <li>
+          <details>
+            <summary>Research Analyst — Oxford Levant Advisory</summary>
+            <p class="date">2025–</p>
+            <p>
+              Building data solutions for a geopolitical risk consultancy. Developed a pipeline of
+              live news and social media data on the Middle East building an open-source media map.
+            </p>
+          </details>
+        </li>
+        <li>
+          <details>
+            <summary>Strategy Research Manager — Complyance</summary>
+            <p class="date">2024–2025</p>
+            <p>
+              Employee #10 at a seed-stage AI GRC startup. Backed by Creandum. Established a
+              post-sales department with the CSO and CEO. Led cybersecurity research across the EU
+              AI Act, SOC2, ISO 27001, GDPR, and HIPPA for clients to define how forward-deployed
+              engineering teams can deploy AI compliance agents.
+            </p>
+          </details>
+        </li>
+        <li>
+          <details>
+            <summary>Senior Founder's Associate — Compose</summary>
+            <p class="date">2021–2024</p>
+            <p>
+              Employee #1 at a Creandum-backed seed-stage startup building an all-in-one inbox
+              management tool. Led operations and GTM as well as building the data infrastructure
+              and analytics for user behaviour and growth. Hired and managed the first 5 employees
+              across engineering, product, and growth functions.
+            </p>
+          </details>
+        </li>
+      </ul>
 
-        <p class="cv-download">
-          <a href="/edward-anders-cv.pdf" target="_blank" rel="noopener"
-            >Download full curriculum vitae</a
-          >
-        </p>
-      </div>
+      <p class="cv-download">
+        <a href="/edward-anders-cv.pdf" target="_blank" rel="noopener"
+          >Download full curriculum vitae</a
+        >
+      </p>
+    </div>
+    </section>
 
-      <div
-        class="fixed-content fixed-content--left fixed-content--scroll"
-        data-section-content="research"
-        style="opacity: 0"
-      >
-        <h2>Research</h2>
-        <p>
-          Research at the intersection of AI and computational social science, investigating the political and societal impacts of AI through large-scale experiments and synthetic agent-based models.
-        </p>
+    <section id="research" class="section">
+    <div
+      class="fixed-content fixed-content--left fixed-content--scroll"
+      data-section-content="research"
+      style="opacity: 0"
+    >
+      <h2>Research</h2>
+      <p>
+        Research at the intersection of AI and computational social science, investigating the
+        political and societal impacts of AI through large-scale experiments and synthetic
+        agent-based models.
+      </p>
 
-        <h3>Publications</h3>
-        <ul>
-          <li>
-            <details>
-              <summary>MPhil Thesis: AI Labels and Affective Polarisation</summary>
-              <p class="date">Working paper · 2026</p>
-              <p>
-                Understanding the effects of AI labels as a treatment to mitigate downstream effects of the effects of AI-generated content on trust and emotional-based affective polarisation. Developed a new formal model of the interaction between AI labels, trust, and emotions and tested experimentally with two survey experiments fielded by YouGov.
-              </p>
-              <p>
-                <a href="/edward-anders-mphil-thesis.pdf" target="_blank" rel="noopener"
-                  >Download thesis (PDF)</a
-                >
-              </p>
-            </details>
-          </li>
-          <li>
-            <details>
-              <summary
-                >Talking To Machines: Synthetic Replication Games — Duch, Batistoni et al.</summary
+      <h3>Publications</h3>
+      <ul>
+        <li>
+          <details>
+            <summary>MPhil Thesis: AI Labels and Affective Polarisation</summary>
+            <p class="date">Working paper · 2026</p>
+            <p>
+              Understanding the effects of AI labels as a treatment to mitigate downstream effects
+              of the effects of AI-generated content on trust and emotional-based affective
+              polarisation. Developed a new formal model of the interaction between AI labels,
+              trust, and emotions and tested experimentally with two survey experiments fielded by
+              YouGov.
+            </p>
+            <p>
+              <a href="/edward-anders-mphil-thesis.pdf" target="_blank" rel="noopener"
+                >Download thesis (PDF)</a
               >
-              <p class="date">Forthcoming</p>
-              <p class="additional-subtext">PNAS / Nature Computational Science (in preparation)</p>
-              <p>
-                Co-author on a paper from the Talking to Machines project at Nuffield College,
-                Oxford — a platform to facilitate the design, conduct, and analysis of large-scale
-                experimental trials using LLM-powered agents.
-              </p>
-            </details>
-          </li>
-        </ul>
+            </p>
+          </details>
+        </li>
+        <li>
+          <details>
+            <summary
+              >Talking To Machines: Synthetic Replication Games — Duch, Batistoni et al.</summary
+            >
+            <p class="date">Forthcoming</p>
+            <p class="additional-subtext">PNAS / Nature Computational Science (in preparation)</p>
+            <p>
+              Co-author on a paper from the Talking to Machines project at Nuffield College, Oxford
+              — a platform to facilitate the design, conduct, and analysis of large-scale
+              experimental trials using LLM-powered agents.
+            </p>
+          </details>
+        </li>
+      </ul>
 
-        <h3>Grants &amp; awards</h3>
-        <ul>
-          <li>
-            <details>
-              <summary>Oxford CESS Research Grant</summary>
-              <p class="date">2025</p>
-              <p>£1,500 from the Centre for Experimental Social Sciences.</p>
-            </details>
-          </li>
-          <li>
-            <details>
-              <summary>Norman Chester Fund Research Grant</summary>
-              <p class="date">2025</p>
-              <p>£1,000 awarded for thesis research.</p>
-            </details>
-          </li>
-          <li>
-            <details>
-              <summary>YouGov UniOM Survey Experiment Grant</summary>
-              <p class="date">2024 &amp; 2025</p>
-              <p>Awarded twice, ~£1,000 each, to field two nationally representative UK survey experiments.</p>
-            </details>
-          </li>
-        </ul>
-      </div>
+      <h3>Grants &amp; awards</h3>
+      <ul>
+        <li>
+          <details>
+            <summary>Oxford CESS Research Grant</summary>
+            <p class="date">2025</p>
+            <p>£1,500 from the Centre for Experimental Social Sciences.</p>
+          </details>
+        </li>
+        <li>
+          <details>
+            <summary>Norman Chester Fund Research Grant</summary>
+            <p class="date">2025</p>
+            <p>£1,000 awarded for thesis research.</p>
+          </details>
+        </li>
+        <li>
+          <details>
+            <summary>YouGov UniOM Survey Experiment Grant</summary>
+            <p class="date">2024 &amp; 2025</p>
+            <p>
+              Awarded twice, ~£1,000 each, to field two nationally representative UK survey
+              experiments.
+            </p>
+          </details>
+        </li>
+      </ul>
+    </div>
+    </section>
 
-      <div
-        class="fixed-content fixed-content--centre-top fixed-content--projects"
-        data-section-content="projects"
-        style="opacity: 0"
-      >
-        <div class="projects-layout">
-          <h2 class="projects-title">Projects</h2>
+    <section id="projects" class="section">
+    <div
+      class="fixed-content fixed-content--centre-top fixed-content--projects"
+      data-section-content="projects"
+      style="opacity: 0"
+    >
+      <div class="projects-layout">
+        <h2 class="projects-title">Projects</h2>
+        <div class="projects-list">
           <article class="project">
             <h3>Simparlia</h3>
-            <p>Simulating parliamentarian voting behaviour using digital AI personas of UK MPs.</p>
+            <p>Simulating parliamentarian voting behaviour using digital AI personas of MPs.</p>
             <p class="project-link">
               <a href="https://simparlia.com/" target="_blank" rel="noopener">simparlia.com →</a>
             </p>
           </article>
+          <article class="project">
+            <h3>SABC</h3>
+            <p>Web app for St Antony's College, Oxford's boat club signups.</p>
+            <p class="project-link">
+              <a href="https://sabcoxford.com/" target="_blank" rel="noopener"
+                >sabcoxford.com →</a
+              >
+            </p>
+          </article>
         </div>
       </div>
+    </div>
+    </section>
 
-      <div
-        class="fixed-content fixed-content--centre-bottom"
-        data-section-content="contact"
-        style="opacity: 0"
-      >
-        <h2>Get in touch</h2>
-        <p class="contact-email">
-          <a href="mailto:edward.anders@politics.ox.ac.uk">edward.anders@politics.ox.ac.uk</a>
-        </p>
-        <p class="contact-socials">
-          <a href="https://x.com/edwardaw" target="_blank" rel="noopener" aria-label="X (formerly Twitter)">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
-              />
-            </svg>
-          </a>
-          <a href="https://github.com/eawanders" target="_blank" rel="noopener" aria-label="GitHub">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.91 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222 0 1.606-.014 2.898-.014 3.293 0 .322.218.694.825.576C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
-              />
-            </svg>
-          </a>
-          <a
-            href="https://www.politics.ox.ac.uk/person/edward-anders"
-            target="_blank"
-            rel="noopener"
-            aria-label="Oxford University profile"
-          >
-            <img
-              src="/oxford-crest.png"
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              decoding="async"
-              width="49"
-              height="49"
-            />
-          </a>
-        </p>
-      </div>
+    <section id="contact" class="section">
+    <div
+      class="fixed-content fixed-content--centre-bottom"
+      data-section-content="contact"
+      style="opacity: 0"
+    >
+      <h2>Get in touch</h2>
+      <p class="contact-email">
+        <a href="mailto:edward.anders@politics.ox.ac.uk">edward.anders@politics.ox.ac.uk</a>
+      </p>
+      <p class="contact-socials">
+        <a
+          href="https://x.com/edwardaw"
+          target="_blank"
+          rel="noopener"
+          aria-label="X (formerly Twitter)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+            ></path>
+          </svg>
+        </a>
+        <a href="https://github.com/eawanders" target="_blank" rel="noopener" aria-label="GitHub">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.91 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222 0 1.606-.014 2.898-.014 3.293 0 .322.218.694.825.576C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
+            ></path>
+          </svg>
+        </a>
+        <a
+          href="https://www.politics.ox.ac.uk/person/edward-anders"
+          target="_blank"
+          rel="noopener"
+          aria-label="Oxford University profile"
+        >
+          <img
+            src="/oxford-crest.png"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            width="49"
+            height="49"
+          />
+        </a>
+      </p>
+    </div>
+    </section>
+    </main>
 
-      <main>
-        <section id="home" class="section"></section>
-        <section id="about" class="section"></section>
-        <section id="research" class="section"></section>
-        <section id="projects" class="section"></section>
-        <section id="contact" class="section"></section>
-      </main>
+    <script>
+      // Data-driven scroll-spy cross-fade (PER-144, PER-146).
+      //
+      // Each section gets matched to (a) a background layer with
+      // data-bg-section and (b) optionally a fixed-content text block with
+      // data-section-content. Section ordering in the DOM defines the
+      // index; the scroll progress is measured in units of one hero-height
+      // (sections are min-height 100vh, so progress = scrollY / heroHeight
+      // gives 0 at #home, 1 at #about, 2 at #research, ...).
+      //
+      // For each layer / text we apply a smoothstep fade-in coming from
+      // the previous section and a smoothstep fade-out going to the next.
+      // The hero (index 0) has no fade-in; the last mounted layer has no
+      // fade-out (it stays visible past its section, since no successor
+      // exists yet).
+      //
+      // rAF-throttled passive listener. prefers-reduced-motion disables
+      // the effect and the initial inline opacities take over.
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      <script>
-        // Data-driven scroll-spy cross-fade (PER-144, PER-146).
-        //
-        // Each section gets matched to (a) a background layer with
-        // data-bg-section and (b) optionally a fixed-content text block with
-        // data-section-content. Section ordering in the DOM defines the
-        // index; the scroll progress is measured in units of one hero-height
-        // (sections are min-height 100vh, so progress = scrollY / heroHeight
-        // gives 0 at #home, 1 at #about, 2 at #research, ...).
-        //
-        // For each layer / text we apply a smoothstep fade-in coming from
-        // the previous section and a smoothstep fade-out going to the next.
-        // The hero (index 0) has no fade-in; the last mounted layer has no
-        // fade-out (it stays visible past its section, since no successor
-        // exists yet).
-        //
-        // rAF-throttled passive listener. prefers-reduced-motion disables
-        // the effect and the initial inline opacities take over.
-        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const sections = Array.from(document.querySelectorAll<HTMLElement>('section[id]'));
+      const bgLayers = Array.from(
+        document.querySelectorAll<HTMLElement>('.bg-loop-layer[data-bg-section]'),
+      );
+      const textBlocks = Array.from(
+        document.querySelectorAll<HTMLElement>('.fixed-content[data-section-content]'),
+      );
 
-        const sections = Array.from(document.querySelectorAll<HTMLElement>('section[id]'));
-        const bgLayers = Array.from(
-          document.querySelectorAll<HTMLElement>('.bg-loop-layer[data-bg-section]'),
-        );
-        const textBlocks = Array.from(
-          document.querySelectorAll<HTMLElement>('.fixed-content[data-section-content]'),
-        );
+      if (!prefersReducedMotion && sections.length && bgLayers.length && textBlocks.length) {
+        let ticking = false;
 
-        if (!prefersReducedMotion && sections.length && bgLayers.length && textBlocks.length) {
-          let ticking = false;
+        const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+        const smoothstep = (t: number) => t * t * (3 - 2 * t);
 
-          const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
-          const smoothstep = (t: number) => t * t * (3 - 2 * t);
+        // Map each section id to its DOM-order index.
+        const sectionIndex: Record<string, number> = {};
+        sections.forEach((s, i) => {
+          sectionIndex[s.id] = i;
+        });
 
-          // Map each section id to its DOM-order index.
-          const sectionIndex: Record<string, number> = {};
-          sections.forEach((s, i) => {
-            sectionIndex[s.id] = i;
+        /*
+         * Text-block visibility.
+         *   Section 0 (hero): visible at progress 0, fades out 0 → 0.4
+         *   Section i ≥ 1:    fade in (i − 0.5) → (i − 0.1)
+         *                     fade out i → (i + 0.4)
+         */
+        const TEXT_FADE_RANGE = 0.4;
+        const textOpacity = (progress: number, i: number) => {
+          if (i === 0) {
+            return 1 - smoothstep(clamp01(progress / TEXT_FADE_RANGE));
+          }
+          const fadeIn = smoothstep(clamp01((progress - (i - 0.5)) / TEXT_FADE_RANGE));
+          const fadeOut = 1 - smoothstep(clamp01((progress - i) / TEXT_FADE_RANGE));
+          return Math.min(fadeIn, fadeOut);
+        };
+
+        /*
+         * Background-layer visibility.
+         *   Section 0 (hero): visible at progress 0, fades out 0 → 0.75
+         *   Section i ≥ 1:    fade in (i − 1) → (i − 0.25)
+         *                     fade out i → (i + 0.75)  (skipped on last)
+         * The last mounted bg layer never fades out — it stays visible
+         * for any progress past its section.
+         */
+        const BG_FADE_RANGE = 0.75;
+        const bgOpacity = (progress: number, i: number, isLast: boolean) => {
+          if (i === 0) {
+            return 1 - smoothstep(clamp01(progress / BG_FADE_RANGE));
+          }
+          const fadeIn = smoothstep(clamp01((progress - (i - 1)) / BG_FADE_RANGE));
+          if (isLast) return fadeIn;
+          const fadeOut = 1 - smoothstep(clamp01((progress - i) / BG_FADE_RANGE));
+          return Math.min(fadeIn, fadeOut);
+        };
+
+        // Mobile is detected once and cached — we don't want to thrash
+        // matchMedia on every scroll frame. Re-evaluated on resize below.
+        const mobileMedia = window.matchMedia('(max-width: 768px)');
+        let isMobile = mobileMedia.matches;
+
+        /*
+         * Desktop path — progress-unit cross-fade across all five
+         * sections. Sections are all 100vh, so scrollY / heroHeight
+         * gives 0 at #home, 1 at #about, ... and the fade ranges play
+         * out across that.
+         */
+        const updateDesktop = () => {
+          const heroHeight = sections[0].getBoundingClientRect().height;
+          const progress = window.scrollY / Math.max(heroHeight, 1);
+
+          bgLayers.forEach((layer, idx) => {
+            const key = layer.getAttribute('data-bg-section') ?? '';
+            const sectionIdx = sectionIndex[key] ?? idx;
+            const isLast = idx === bgLayers.length - 1;
+            layer.style.opacity = bgOpacity(progress, sectionIdx, isLast).toString();
           });
 
-          /*
-           * Text-block visibility.
-           *   Section 0 (hero): visible at progress 0, fades out 0 → 0.4
-           *   Section i ≥ 1:    fade in (i − 0.5) → (i − 0.1)
-           *                     fade out i → (i + 0.4)
-           */
-          const TEXT_FADE_RANGE = 0.4;
-          const textOpacity = (progress: number, i: number) => {
-            if (i === 0) {
-              return 1 - smoothstep(clamp01(progress / TEXT_FADE_RANGE));
+          textBlocks.forEach((block) => {
+            const key = block.getAttribute('data-section-content') ?? '';
+            const sectionIdx = sectionIndex[key] ?? 0;
+            const o = textOpacity(progress, sectionIdx);
+            block.style.opacity = o.toString();
+            block.style.pointerEvents = o > 0.05 ? 'auto' : 'none';
+          });
+        };
+
+        /*
+         * Mobile path — section-driven fade for the only two backgrounds
+         * still shown on mobile (home + contact). Others are display:none
+         * via the @media rule in BackgroundLoop.astro, so their opacity
+         * doesn't matter.
+         *
+         * Hero painting: fades 1 → 0 as the hero section leaves the
+         * viewport (section.bottom shrinking from viewport to 0).
+         * Contact painting: fades 0 → 1 as the contact section enters
+         * the viewport (section.top shrinking from viewport to 0).
+         *
+         * Content blocks (.fixed-content) keep opacity: 1 / pointer-events:
+         * auto on mobile via CSS (!important), so we skip touching them
+         * here — they flow as page content.
+         */
+        const updateMobile = () => {
+          const viewport = window.innerHeight;
+          const heroSection = document.getElementById('home');
+          const contactSection = document.getElementById('contact');
+
+          bgLayers.forEach((layer) => {
+            const key = layer.getAttribute('data-bg-section') ?? '';
+            if (key === 'home' && heroSection) {
+              const bottom = heroSection.getBoundingClientRect().bottom;
+              layer.style.opacity = clamp01(bottom / viewport).toString();
+            } else if (key === 'contact' && contactSection) {
+              const top = contactSection.getBoundingClientRect().top;
+              layer.style.opacity = clamp01(1 - top / viewport).toString();
             }
-            const fadeIn = smoothstep(
-              clamp01((progress - (i - 0.5)) / TEXT_FADE_RANGE),
-            );
-            const fadeOut =
-              1 - smoothstep(clamp01((progress - i) / TEXT_FADE_RANGE));
-            return Math.min(fadeIn, fadeOut);
-          };
+            // about / research / projects layers are display:none on
+            // mobile — leave their inline opacity at whatever was last
+            // set; the CSS hides them either way.
+          });
+        };
 
-          /*
-           * Background-layer visibility.
-           *   Section 0 (hero): visible at progress 0, fades out 0 → 0.75
-           *   Section i ≥ 1:    fade in (i − 1) → (i − 0.25)
-           *                     fade out i → (i + 0.75)  (skipped on last)
-           * The last mounted bg layer never fades out — it stays visible
-           * for any progress past its section.
-           */
-          const BG_FADE_RANGE = 0.75;
-          const bgOpacity = (progress: number, i: number, isLast: boolean) => {
-            if (i === 0) {
-              return 1 - smoothstep(clamp01(progress / BG_FADE_RANGE));
-            }
-            const fadeIn = smoothstep(
-              clamp01((progress - (i - 1)) / BG_FADE_RANGE),
-            );
-            if (isLast) return fadeIn;
-            const fadeOut =
-              1 - smoothstep(clamp01((progress - i) / BG_FADE_RANGE));
-            return Math.min(fadeIn, fadeOut);
-          };
+        const update = () => {
+          if (isMobile) {
+            updateMobile();
+          } else {
+            updateDesktop();
+          }
+          ticking = false;
+        };
 
-          const update = () => {
-            const heroHeight = sections[0].getBoundingClientRect().height;
-            const progress = window.scrollY / Math.max(heroHeight, 1);
-
-            bgLayers.forEach((layer, idx) => {
-              const key = layer.getAttribute('data-bg-section') ?? '';
-              const sectionIdx = sectionIndex[key] ?? idx;
-              const isLast = idx === bgLayers.length - 1;
-              layer.style.opacity = bgOpacity(progress, sectionIdx, isLast).toString();
-            });
-
-            textBlocks.forEach((block) => {
-              const key = block.getAttribute('data-section-content') ?? '';
-              const sectionIdx = sectionIndex[key] ?? 0;
-              const o = textOpacity(progress, sectionIdx);
-              block.style.opacity = o.toString();
-              /*
-               * Toggle pointer-events with visibility. Fixed blocks cover
-               * portions of the viewport even when fully transparent, so
-               * an invisible block would otherwise swallow wheel and click
-               * events and block page scroll.
-               */
-              block.style.pointerEvents = o > 0.05 ? 'auto' : 'none';
-            });
-
-            ticking = false;
-          };
-
-          const onScroll = () => {
-            if (!ticking) {
-              requestAnimationFrame(update);
-              ticking = true;
-            }
-          };
-
-          window.addEventListener('scroll', onScroll, { passive: true });
-          window.addEventListener('resize', onScroll, { passive: true });
+        // Re-evaluate isMobile when the viewport crosses the breakpoint
+        // (e.g. desktop browser window resize, device rotation).
+        mobileMedia.addEventListener('change', (event) => {
+          isMobile = event.matches;
           update();
-        }
-      </script>
-
-      <script>
-        // PDF download tracking via Vercel Analytics custom events.
-        // `window.va` is exposed once the Analytics script has injected.
-        document.addEventListener('click', (event) => {
-          const target = event.target instanceof Element ? event.target.closest('a[href$=".pdf"]') : null;
-          if (!target) return;
-          const href = target.getAttribute('href') || '';
-          const file = href.split('/').pop() || href;
-          window.va?.('event', { name: 'pdf_download', data: { file, href } });
         });
-      </script>
-    </div>
+
+        const onScroll = () => {
+          if (!ticking) {
+            requestAnimationFrame(update);
+            ticking = true;
+          }
+        };
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll, { passive: true });
+        update();
+      }
+    </script>
+
+    <script>
+      // PDF download tracking via Vercel Analytics custom events.
+      // `window.va` is exposed once the Analytics script has injected.
+      document.addEventListener('click', (event) => {
+        const target =
+          event.target instanceof Element ? event.target.closest('a[href$=".pdf"]') : null;
+        if (!target) return;
+        const href = target.getAttribute('href') || '';
+        const file = href.split('/').pop() || href;
+        window.va?.('event', { name: 'pdf_download', data: { file, href } });
+      });
+    </script>
+
     <Analytics />
     <SpeedInsights />
   </body>
