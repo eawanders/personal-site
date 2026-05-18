@@ -36,6 +36,14 @@ interface Props {
   sectionKey?: string;
   videoBase?: string;
   posterBase?: string;
+  // Optional mobile-specific (≤768 px) overrides. When provided, the
+  // narrow-viewport <source> tags swap to these bases via the `media`
+  // attribute and the <picture> poster has a mobile-specific srcset
+  // matched on the same media query. Falls back to the desktop bases
+  // when omitted. (PER-158: lets the contact section reuse the
+  // oil-painting loop on mobile while keeping the horses loop on desktop.)
+  mobileVideoBase?: string;
+  mobilePosterBase?: string;
   style?: string;
   // `preload` is forwarded to the <video> element. Default `"none"` so
   // off-screen sections don't tax the initial page load — the hero passes
@@ -50,10 +58,17 @@ const {
   sectionKey = 'top',
   videoBase = '/bg/bg-loop',
   posterBase = '/bg/bg-poster',
+  mobileVideoBase,
+  mobilePosterBase,
   style,
   preload = 'none',
   fetchPriority = 'auto',
 } = Astro.props;
+
+// The narrow-viewport <source> bases. Fall back to the desktop bases
+// when no mobile override is provided.
+const narrowVideoBase = mobileVideoBase ?? videoBase;
+const narrowPosterBase = mobilePosterBase ?? posterBase;
 ---
 
 <div class="bg-loop-layer" data-bg-section={sectionKey} style={style}>
@@ -66,6 +81,20 @@ const {
       playing.
     */}
     <picture class="bg-loop bg-loop--poster" aria-hidden="true">
+      {mobilePosterBase && (
+        <>
+          <source
+            srcset={`${mobilePosterBase}.webp`}
+            type="image/webp"
+            media="(max-width: 768px)"
+          />
+          <source
+            srcset={`${mobilePosterBase}.jpg`}
+            type="image/jpeg"
+            media="(max-width: 768px)"
+          />
+        </>
+      )}
       <source srcset={`${posterBase}.webp`} type="image/webp" />
       <img src={`${posterBase}.jpg`} alt="" />
     </picture>
@@ -88,8 +117,8 @@ const {
         Listing MP4 first gives both engines a format they decode
         reliably.
       */}
-      <source src={`${videoBase}-720p.mp4`} type="video/mp4" media="(max-width: 768px)" />
-      <source src={`${videoBase}-720p.webm`} type="video/webm" media="(max-width: 768px)" />
+      <source src={`${narrowVideoBase}-720p.mp4`} type="video/mp4" media="(max-width: 768px)" />
+      <source src={`${narrowVideoBase}-720p.webm`} type="video/webm" media="(max-width: 768px)" />
       <source src={`${videoBase}-1080p.mp4`} type="video/mp4" />
       <source src={`${videoBase}-1080p.webm`} type="video/webm" />
     </video>
@@ -294,6 +323,41 @@ const {
       --inset-bottom: -4px;
       --inset-left: 16px;
       --vignette-core: 40%;
+    }
+
+    /*
+     * PER-158: on mobile, hide the background paintings for the long-form
+     * content sections (about, research, projects). At narrow widths the
+     * dense body copy + painting underneath compete for attention and
+     * make the text harder to read. Only the hero and contact sections
+     * keep their painting on mobile — those have lighter content and the
+     * painting reads as visual anchor rather than noise.
+     */
+    .bg-loop-layer[data-bg-section='about'],
+    .bg-loop-layer[data-bg-section='research'],
+    .bg-loop-layer[data-bg-section='projects'] {
+      display: none;
+    }
+
+    /*
+     * Contact painting on mobile is anchored toward the TOP of the frame
+     * (cy: 30%) so the painting reads above the contact text, which is
+     * bottom-aligned in its section via index.astro. `--bg-shift-y` is
+     * tuned to push the painting source up, surfacing the horizon/sky
+     * portion above the contact text. `!important` is required because
+     * contactBgStyle (set as an inline style attribute on this layer in
+     * index.astro) declares these custom properties, and inline style
+     * otherwise beats an `@media` rule.
+     */
+    .bg-loop-layer[data-bg-section='contact'] {
+      /* --inset-top: -4px overrides the contactBgStyle inline default of
+       * 10vh, so the painting extends all the way to the viewport top
+       * (matching the hero on mobile). The 4px overflow is cropped by
+       * the .bg-loop--video clip-path so the seam at the top edge is
+       * clean. */
+      --inset-top: 0px !important;
+      --vignette-cy: 40% !important;
+      --bg-shift-y: -100px !important;
     }
   }
 
