@@ -101,8 +101,8 @@ const narrowPosterBase = mobilePosterBase ?? posterBase;
 
     <video
       class="bg-loop bg-loop--video"
-      autoplay
       muted
+      autoplay
       loop
       playsinline
       preload={preload}
@@ -158,6 +158,18 @@ const narrowPosterBase = mobilePosterBase ?? posterBase;
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   ) {
     videos.forEach((video) => {
+      /*
+       * Force muted as a property in addition to the HTML attribute
+       * before kicking off play(). Safari macOS has a long-standing
+       * quirk where user volume preferences can override the `muted`
+       * attribute on load, which makes autoplay register as
+       * non-muted and trip the autoplay block. Setting both `muted`
+       * and `defaultMuted` as properties is the canonical workaround
+       * recommended in WebKit bug threads. (PER-172.)
+       */
+      video.muted = true;
+      video.defaultMuted = true;
+
       video.addEventListener('playing', () => {
         video.dataset.playing = 'true';
       });
