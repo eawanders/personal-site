@@ -185,9 +185,20 @@ const narrowPosterBase = mobilePosterBase ?? posterBase;
     });
 
     // First-gesture fallback. If Safari blocked the initial play(), the
-    // first time the user interacts with the page we retry every video.
+    // first time the user interacts with the page in ANY way we retry
+    // every video. Broadened from the click-only list so that a casual
+    // mouse-move or scroll wheel triggers playback, rather than
+    // requiring a deliberate click or key press. (PER-172.)
     const retryAll = () => videos.forEach((v) => v.play().catch(() => {}));
-    const events = ['pointerdown', 'touchstart', 'keydown'] as const;
+    const events = [
+      'pointerdown',
+      'pointermove',
+      'mousemove',
+      'touchstart',
+      'keydown',
+      'scroll',
+      'wheel',
+    ] as const;
     events.forEach((evt) => {
       document.addEventListener(evt, retryAll, { once: true, passive: true });
     });
@@ -387,20 +398,27 @@ const narrowPosterBase = mobilePosterBase ?? posterBase;
     clip-path: inset(4px 0 4px 0);
     transform: translateY(var(--bg-shift-y));
     /*
-     * Starts invisible. The poster painting underneath fills in. Set to
-     * opacity: 1 only once the `playing` event has fired (JS toggles the
-     * data-playing attribute). This avoids two issues at once:
-     *   1. Safari's "blocked autoplay" overlay — the WebKit media controls
-     *      are inside the <video> element's shadow DOM and inherit the
-     *      host element's opacity, so opacity: 0 hides them too.
-     *   2. The brief gap between page load and the first decoded frame.
+     * Starts invisible AND visibility: hidden. The poster painting
+     * underneath fills in. JS sets data-playing="true" once the
+     * `playing` event fires, at which point both opacity and visibility
+     * flip to visible.
+     *
+     * Both properties are needed because Safari macOS sometimes renders
+     * the "blocked autoplay" overlay button on a compositor layer that
+     * doesn't fully inherit the host element's opacity. `visibility:
+     * hidden` is more aggressive — it removes the element and its
+     * entire shadow-DOM subtree from the rendering tree, so the
+     * overlay can't poke through. Opacity still drives the smooth
+     * fade-in when the video actually starts. (PER-172.)
      */
     opacity: 0;
+    visibility: hidden;
     transition: opacity 400ms ease;
   }
 
   .bg-loop--video[data-playing='true'] {
     opacity: 1;
+    visibility: visible;
   }
 
   /*
