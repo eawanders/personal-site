@@ -25,7 +25,7 @@ const structuredData = {
       url: siteUrl,
       jobTitle: 'DPhil Candidate, Social Data Science',
       description:
-        'DPhil candidate at the Oxford Internet Institute researching how AI-generated content shapes affective polarisation across democracies.',
+        'Computational social scientist at the Oxford Internet Institute, applying experimental and machine learning methods to understand how AI will reshape political representation and institutions.',
       affiliation: {
         '@type': 'CollegeOrUniversity',
         name: 'Oxford Internet Institute, University of Oxford',
@@ -43,7 +43,7 @@ const structuredData = {
           url: 'https://www.bristol.ac.uk/',
         },
       ],
-      email: 'mailto:edward.anders@politics.ox.ac.uk',
+      email: 'mailto:edward.anders@oii.ox.ac.uk',
       sameAs: [
         'https://x.com/edwardaw',
         'https://github.com/eawanders',
@@ -53,11 +53,11 @@ const structuredData = {
     {
       '@type': 'ScholarlyArticle',
       '@id': `${siteUrl}/#mphil-thesis`,
-      name: 'AI Labels and Affective Polarisation',
-      alternateName: 'MPhil Thesis: AI Labels and Affective Polarisation',
+      name: 'Transparency Without Consequence: AI Disclosure Labels and Affective Polarisation in Britain',
+      alternateName: 'MPhil Thesis: Transparency Without Consequence: AI Disclosure Labels and Affective Polarisation in Britain',
       author: { '@id': personId },
       datePublished: '2026',
-      creativeWorkStatus: 'Working paper',
+      creativeWorkStatus: 'MPhil thesis',
       url: `${siteUrl}/edward-anders-mphil-thesis.pdf`,
       encodingFormat: 'application/pdf',
       description:
@@ -66,24 +66,6 @@ const structuredData = {
         '@type': 'EducationalOrganization',
         name: 'University of Oxford',
         url: 'https://www.ox.ac.uk/',
-      },
-    },
-    {
-      '@type': 'ScholarlyArticle',
-      '@id': `${siteUrl}/#talking-to-machines`,
-      name: 'Talking To Machines: Synthetic Replication Games',
-      author: [
-        { '@type': 'Person', name: 'Raymond Duch' },
-        { '@type': 'Person', name: 'Thomas Batistoni' },
-        { '@id': personId },
-      ],
-      creativeWorkStatus: 'Forthcoming',
-      description:
-        'Paper from the Talking to Machines project at Nuffield College, Oxford — a platform for the design, conduct, and analysis of large-scale experimental trials using LLM-powered agents.',
-      isPartOf: {
-        '@type': 'CollegeOrUniversity',
-        name: 'Nuffield College, University of Oxford',
-        url: 'https://www.nuffield.ox.ac.uk/',
       },
     },
   ],
@@ -869,7 +851,7 @@ const contactBgStyle = [
           <details>
             <summary>DPhil Social Data Science — Jesus College, Oxford</summary>
             <p class="date">2026–</p>
-            <p class="additional-subtext">Shirley Scholar</p>
+            <p class="additional-subtext">UKRI-EPSRC Academic Scholarship</p>
             <p>
               Oxford Internet Institute. Using synthetic agent-based models of the UK electorate to
               predict political behaviour under different treatments.
@@ -909,16 +891,6 @@ const contactBgStyle = [
               Assisting Professor Rachel Bernhard on her Appearance-Based Politics book project.
               Built PDF scraping and data-extraction pipelines in Python and built reproducible
               analysis scripts in R.
-            </p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary>Research Analyst — Oxford Levant Advisory</summary>
-            <p class="date">2025–</p>
-            <p>
-              Building data solutions for a geopolitical risk consultancy. Developed a pipeline of
-              live news and social media data on the Middle East building an open-source media map.
             </p>
           </details>
         </li>
@@ -964,17 +936,49 @@ const contactBgStyle = [
     >
       <h2 id="research-heading">Research</h2>
       <p>
-        Edward's PhD is at the intersection of AI and computational social science, investigating the
-        political and societal impacts of AI through large-scale experiments and synthetic
-        agent-based models.
+        Edward is a computational social scientist applying experimental and machine learning
+        methods to understand how AI will reshape political representation and institutions. His
+        research builds synthetic LLM agents of politicians and voters to predict and simulate
+        political behaviour.
+      </p>
+      <p>
+        Research areas: AI and political institutions, synthetic LLM agents, trust in AI personas,
+        human–AI conversation experiments, and AI governance.
       </p>
 
-      <h3>Publications</h3>
+      <h3>Working papers</h3>
       <ul>
         <li>
           <details>
-            <summary>MPhil Thesis: AI Labels and Affective Polarisation</summary>
+            <summary>Can AI personas of trusted figures change political attitudes?</summary>
             <p class="date">Working paper · 2026</p>
+            <p class="additional-subtext">
+              With David Rand, Thomas Costello, Gordon Pennycook and Mohsen Mosleh
+            </p>
+            <p>
+              Conversation experiments testing whether an AI speaking as a trusted figure changes
+              political attitudes.
+            </p>
+          </details>
+        </li>
+        <li>
+          <details>
+            <summary>Do AI personas inherit professional trust?</summary>
+            <p class="date">Working paper · 2026</p>
+            <p class="additional-subtext">With Cameron Martel and Mohsen Mosleh</p>
+            <p>
+              Survey experiment testing whether trust in a profession carries over to an AI persona
+              of that profession.
+            </p>
+          </details>
+        </li>
+        <li>
+          <details>
+            <summary>
+              Transparency Without Consequence: AI Disclosure Labels and Affective Polarisation in
+              Britain
+            </summary>
+            <p class="date">MPhil thesis, University of Oxford · 2026</p>
             <p>
               Understanding the effects of AI labels as a treatment to mitigate downstream effects
               of the effects of AI-generated content on trust and emotional-based affective
@@ -986,20 +990,6 @@ const contactBgStyle = [
               <a href="/edward-anders-mphil-thesis.pdf" target="_blank" rel="noopener"
                 >Download thesis (PDF)</a
               >
-            </p>
-          </details>
-        </li>
-        <li>
-          <details>
-            <summary
-              >Talking To Machines: Synthetic Replication Games — Duch, Batistoni et al.</summary
-            >
-            <p class="date">Forthcoming</p>
-            <p class="additional-subtext">PNAS / Nature Computational Science (in preparation)</p>
-            <p>
-              Co-author on a paper from the Talking to Machines project at Nuffield College, Oxford
-              — a platform to facilitate the design, conduct, and analysis of large-scale
-              experimental trials using LLM-powered agents.
             </p>
           </details>
         </li>
@@ -1032,6 +1022,12 @@ const contactBgStyle = [
           </details>
         </li>
       </ul>
+
+      <p class="cv-download">
+        <a href="/edward-anders-cv.pdf" target="_blank" rel="noopener"
+          >Download full curriculum vitae</a
+        >
+      </p>
     </div>
     </section>
 
@@ -1074,9 +1070,9 @@ const contactBgStyle = [
       <h2 id="contact-heading">Get in touch</h2>
       <p class="contact-email">
         <a
-          href="mailto:edward.anders@politics.ox.ac.uk"
+          href="mailto:edward.anders@oii.ox.ac.uk"
           data-contact-link="email"
-          >edward.anders@politics.ox.ac.uk</a
+          >edward.anders@oii.ox.ac.uk</a
         >
       </p>
       <p class="contact-socials">

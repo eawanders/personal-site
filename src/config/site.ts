@@ -10,7 +10,7 @@ export const site = {
   titleTemplate: (pageTitle?: string) =>
     pageTitle ? `${pageTitle} — Edward Anders` : 'Edward Anders',
   defaultDescription:
-    'Edward Anders — DPhil candidate in Social Data Science at the Oxford Internet Institute, researching how AI-generated content shapes affective polarisation across democracies.',
+    'Edward Anders — computational social scientist at the Oxford Internet Institute, researching how AI will reshape political representation and institutions.',
   // 1200×630 JPEG (PER-151). Pastoral oil painting matching the warm
   // newspaper aesthetic of the site backgrounds.
   defaultOgImage: '/og-default.jpg',
